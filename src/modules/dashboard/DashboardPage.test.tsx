@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { localDateIn } from '@/lib/date';
@@ -56,10 +56,13 @@ describe('Dashboard — estados', () => {
     ]);
     renderApp('/', { supabase });
 
-    const agenda = await screen.findByRole('region', { name: 'Agenda de hoje' });
+    const agenda = await screen.findByRole('region', { name: 'Seu dia' });
     // Horários exibidos em America/Sao_Paulo, independentemente do fuso do ambiente de teste.
     expect(await within(agenda).findByText('14:00')).toBeInTheDocument();
-    expect(within(agenda).getByText('Leitura da noite')).toBeInTheDocument();
+    // A lista (texto) traz os itens; a faixa da linha do tempo é decorativa.
+    expect(
+      within(within(agenda).getByRole('list')).getByText('Leitura da noite'),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: /realizado em relação ao planejado/i }),
     ).toHaveAttribute('aria-valuetext', '2 h 20 min de 2 h');
@@ -82,10 +85,9 @@ describe('Dashboard — estados', () => {
     renderApp('/', { supabase });
     await screen.findByRole('region', { name: 'Tarefas prioritárias' });
     expect(calls).toBe(1);
-    await user.click(screen.getByRole('link', { name: /Nova tarefa/ }));
-    const [button] = await screen.findAllByRole('button', { name: 'Nova tarefa' });
-    if (!button) throw new Error('sem botão');
-    await user.click(button);
+    // "Novo" abre o menu de criação; "Nova tarefa" leva ao formulário já aberto.
+    await user.click(screen.getByRole('button', { name: 'Novo' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Nova tarefa' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova tarefa' });
     await user.type(within(dialog).getByLabelText('Título'), 'Nova');
     await user.click(within(dialog).getByRole('button', { name: 'Criar tarefa' }));
@@ -100,7 +102,11 @@ describe('Dashboard — estados', () => {
     renderApp('/', { dataSource: 'demo' });
     expect(await screen.findByText('Dados fictícios')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/fictícios/i);
-    expect(screen.getByText('Entregar capítulo 2 do TCC')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Tarefas prioritárias' })).getByText(
+        'Entregar capítulo 2 do TCC',
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: /realizado em relação ao planejado/i }),
     ).toHaveAttribute('aria-valuetext', '1 h 25 min de 1 h 30 min');
@@ -177,5 +183,43 @@ describe('regras do resumo', () => {
     const agenda = buildDemoAgenda(new Date());
     expect(agenda.length).toBeGreaterThan(0);
     expect(buildDemoDashboard(new Date())).not.toHaveProperty('agenda');
+  });
+});
+
+describe('Dashboard — ações direto na tela', () => {
+  it('conclui tarefa pelo botão e marca/desmarca hábito com um toque', async () => {
+    const user = userEvent.setup();
+    const supabase = createFakeSupabase();
+    supabase.state.rpc.dashboard_summary = () => Promise.resolve({ data: sqlOutput, error: null });
+    const calls: unknown[] = [];
+    supabase.state.rpc.complete_task = (args) => {
+      calls.push(args);
+      return Promise.resolve({ data: { id: 'ok' }, error: null });
+    };
+    supabase.state.db.seed('habits', [{ name: 'Beber água' }]);
+    renderApp('/', { supabase });
+
+    const tasks = await screen.findByRole('region', { name: 'Tarefas prioritárias' });
+    await user.click(within(tasks).getByRole('button', { name: 'Concluir Atrasada baixa' }));
+    await waitFor(() => {
+      expect(calls).toEqual([
+        { p_task_id: '9c36d476-a58c-461b-a3b6-3ecb51f5f81d', p_include_subtasks: false },
+      ]);
+    });
+
+    const habits = await screen.findByRole('region', { name: /Hábitos de hoje/ });
+    const toggle = await within(habits).findByRole('button', { name: /Beber água/ });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(supabase.state.db.rows('habit_checkins')).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    });
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(supabase.state.db.rows('habit_checkins')).toHaveLength(0);
+    });
   });
 });

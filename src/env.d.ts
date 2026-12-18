@@ -8,6 +8,10 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string;
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  /** Chave PÚBLICA VAPID dos avisos (a privada fica só nos segredos da função). */
+  readonly VITE_VAPID_PUBLIC_KEY?: string;
+  /** Caminho base do site publicado numa subpasta (ex.: /lifeos/). Padrão: /. */
+  readonly VITE_BASE_PATH?: string;
 }
 
 interface ImportMeta {

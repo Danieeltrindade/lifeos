@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 /**
  * `vite preview` serve o build com os MESMOS cabeçalhos de segurança do deploy (vercel.json),
@@ -27,8 +27,46 @@ function productionHeaders(supabaseUrl: string | undefined): Record<string, stri
   return out;
 }
 
+/**
+ * Caminho base do site. Padrão "/" (Vercel, domínio próprio). Para publicar numa subpasta,
+ * como o GitHub Pages (usuario.github.io/lifeos/), defina VITE_BASE_PATH=/lifeos/ no build.
+ */
+function basePath(value: string | undefined): string {
+  const v = (value ?? '/').trim() || '/';
+  return `/${v.replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
+}
+
+/**
+ * Hospedagens sem cabeçalhos próprios (GitHub Pages): com VITE_CSP_META=true, o build leva a
+ * mesma Content-Security-Policy do vercel.json numa <meta> (sem frame-ancestors, que a <meta>
+ * não aceita). Desligado por padrão: na Vercel o cabeçalho já vem do servidor.
+ */
+function cspMeta(enabled: boolean): Plugin {
+  return {
+    name: 'lifeos-csp-meta',
+    apply: 'build',
+    transformIndexHtml(html) {
+      if (!enabled) return html;
+      const csp = (productionHeaders(undefined)['Content-Security-Policy'] ?? '')
+        .split(';')
+        .map((d) => d.trim())
+        .filter((d) => d && !d.startsWith('frame-ancestors'))
+        .join('; ');
+      return html.replace(
+        '<meta charset="UTF-8" />',
+        `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`,
+      );
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss()],
+  base: basePath(loadEnv(mode, process.cwd(), 'VITE_').VITE_BASE_PATH),
+  plugins: [
+    react(),
+    tailwindcss(),
+    cspMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_CSP_META === 'true'),
+  ],
   preview: {
     headers: productionHeaders(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL),
   },

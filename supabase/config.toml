@@ -58,3 +58,9 @@ max_frequency = "1m0s"
 [inbucket]
 enabled = true
 port = 54324
+
+# Função de envio dos avisos (docs/notifications.md). verify_jwt desligado: a própria função
+# confere o segredo do agendamento (x-cron-secret) ou o token do usuário (aviso de teste).
+[functions.notify]
+enabled = true
+verify_jwt = false

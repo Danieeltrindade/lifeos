@@ -1,4 +1,13 @@
-import { CheckSquare, History, PenLine, RotateCcw, Sparkles, Target, Timer } from 'lucide-react';
+import {
+  Check,
+  CheckSquare,
+  History,
+  PenLine,
+  RotateCcw,
+  Sparkles,
+  Target,
+  Timer,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -20,6 +29,8 @@ import type {
   TaskSummary,
 } from '@/types/domain';
 import { PriorityFlag } from '@/modules/tasks/components/TaskBadges';
+import { goalPace } from '@/modules/analytics/logic/visuals';
+import { useCompleteTaskById } from '../data/dashboard-actions';
 import { SectionLink } from './SectionLink';
 
 const KIND_LABELS: Record<string, string> = {
@@ -47,7 +58,16 @@ function formatAmount(value: number): string {
 }
 
 /** today = data local do perfil (vinda do servidor); prazos são datas de calendário. */
-export function TasksSection({ tasks, today }: { tasks: TaskSummary[]; today: ISODate }) {
+export function TasksSection({
+  tasks,
+  today,
+  canAct = false,
+}: {
+  tasks: TaskSummary[];
+  today: ISODate;
+  /** Concluir daqui grava no banco: só com dados reais. */
+  canAct?: boolean;
+}) {
   return (
     <Card aria-labelledby="dash-tasks">
       <CardHeader
@@ -69,6 +89,7 @@ export function TasksSection({ tasks, today }: { tasks: TaskSummary[]; today: IS
               const overdue = task.dueOn !== null && daysBetween(task.dueOn, today) < 0;
               return (
                 <li key={task.id} className={cn(rowClass, 'items-center')}>
+                  {canAct && <CompleteButton taskId={task.id} title={task.title} />}
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -100,6 +121,28 @@ export function TasksSection({ tasks, today }: { tasks: TaskSummary[]; today: IS
         )}
       </CardBody>
     </Card>
+  );
+}
+
+function CompleteButton({ taskId, title }: { taskId: string; title: string }) {
+  const complete = useCompleteTaskById();
+  return (
+    <button
+      type="button"
+      disabled={complete.isPending}
+      onClick={() => {
+        complete.mutate(taskId);
+      }}
+      aria-label={`Concluir ${title}`}
+      className="-my-2 -ml-2.5 grid size-11 shrink-0 place-items-center rounded-md text-fg-muted hover:text-primary disabled:opacity-50"
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-5 place-items-center rounded-[6px] border-[1.5px] border-current"
+      >
+        {complete.isPending && <Check className="size-3.5" />}
+      </span>
+    </button>
   );
 }
 
@@ -157,7 +200,15 @@ export function ReviewsSection({
   );
 }
 
-export function GoalsSection({ goals }: { goals: GoalProgress[] }) {
+const PACE_TEXT = {
+  done: 'Batida',
+  ahead: 'Adiantada',
+  on_track: 'No ritmo',
+  behind: 'Atrasada',
+  no_deadline: '',
+} as const;
+
+export function GoalsSection({ goals, today }: { goals: GoalProgress[]; today: ISODate }) {
   return (
     <Card aria-labelledby="dash-goals">
       <CardHeader
@@ -177,6 +228,21 @@ export function GoalsSection({ goals }: { goals: GoalProgress[] }) {
           <ul className="flex flex-col gap-4">
             {goals.map((g) => {
               const text = `${formatAmount(g.current)} de ${formatAmount(g.target)} ${g.unit}`;
+              // Meta "até o prazo" sem prazo não tem ritmo a comparar.
+              const hasDeadline = g.period !== 'once' || g.dueOn !== null;
+              const pace = goalPace(
+                {
+                  start: g.cycleStart,
+                  end: hasDeadline ? g.cycleEnd : null,
+                  value: g.current,
+                  target: g.target,
+                },
+                today,
+              );
+              const mark =
+                pace.expected !== null && g.target > 0 && pace.state !== 'done'
+                  ? Math.min(1, pace.expected / g.target)
+                  : null;
               return (
                 <li key={g.id}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3">
@@ -186,16 +252,43 @@ export function GoalsSection({ goals }: { goals: GoalProgress[] }) {
                         <Badge className="ml-2 align-middle">manual</Badge>
                       )}
                     </p>
-                    <p className="tabular shrink-0 text-caption text-fg-subtle">{text}</p>
+                    {PACE_TEXT[pace.state] && (
+                      <Badge
+                        tone={
+                          pace.state === 'behind'
+                            ? 'warning'
+                            : pace.state === 'done'
+                              ? 'success'
+                              : 'neutral'
+                        }
+                      >
+                        {PACE_TEXT[pace.state]}
+                      </Badge>
+                    )}
                   </div>
-                  <ProgressBar
-                    label={g.title}
-                    value={g.current}
-                    max={g.target}
-                    valueText={text}
-                    tone={g.current >= g.target ? 'success' : 'primary'}
-                  />
+                  <div className="relative">
+                    <ProgressBar
+                      label={g.title}
+                      value={g.current}
+                      max={g.target}
+                      valueText={text}
+                      tone={g.current >= g.target ? 'success' : 'primary'}
+                    />
+                    {mark !== null && (
+                      <span
+                        aria-hidden="true"
+                        title="Onde você deveria estar hoje, num ritmo constante"
+                        className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-fg"
+                        style={{ left: `${(mark * 100).toFixed(1)}%` }}
+                      />
+                    )}
+                  </div>
                   <p className="mt-1 text-caption text-fg-subtle">
+                    <span className="tabular text-fg-muted">{text}</span>
+                    {' · '}
+                    {pace.expected !== null && pace.state !== 'done'
+                      ? `ritmo ideal hoje: ${formatAmount(pace.expected)} · `
+                      : ''}
                     {PERIOD_LABEL[g.period]}
                     {g.dueOn && (
                       <>

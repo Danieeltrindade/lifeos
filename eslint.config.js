@@ -6,7 +6,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist', 'coverage', 'node_modules']),
+  // supabase/functions: código Deno (verificado com `deno check`/`npm run functions:test`).
+  globalIgnores(['dist', 'coverage', 'node_modules', 'supabase/functions']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.strictTypeChecked],

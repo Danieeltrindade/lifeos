@@ -148,6 +148,7 @@ GitHub → Supabase → Vercel, com `vercel.json` (rotas da SPA, cache e cabeça
 - [Especificação do produto](docs/product-specification.md) ·
   [Arquitetura](docs/architecture.md) · [Modelo de dados](docs/data-model.md)
 - [Métricas e estatísticas](docs/metrics.md) · [Recomendações e planejamento](docs/recommendations.md)
+- [Notificações e app instalável](docs/notifications.md)
 - [Testes](docs/testing.md) · [Publicação](docs/deployment.md) ·
   [Configurando o Supabase](docs/supabase-setup.md)
 - [Privacidade, exportação e exclusão](docs/privacy.md) · [Design system](docs/design-system.md) ·

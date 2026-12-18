@@ -301,7 +301,7 @@
   --text-metric: 1.75rem;
   --text-metric--line-height: 2rem;
   /* Rótulos de grupo e metadados em caixa alta */
-  --text-overline: 0.6875rem;
+  --text-overline: 0.71875rem;
   --text-overline--line-height: 1rem;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);

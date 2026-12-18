@@ -1,4 +1,4 @@
-import { Database, KeyRound, Palette, ShieldAlert, UserRound } from 'lucide-react';
+import { Bell, Database, KeyRound, Palette, ShieldAlert, UserRound } from 'lucide-react';
 import { useId } from 'react';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -13,6 +13,7 @@ import {
   dataSourceSchema,
   type DataSourceMode,
 } from '@/services/data-source/data-source';
+import { NotificationsSection } from '@/modules/notifications/components/NotificationsSection';
 import { useDataSource } from '@/services/data-source/data-source-context';
 import { AccountSection } from './components/AccountSection';
 import { PalettePicker } from './components/PalettePicker';
@@ -26,7 +27,7 @@ export function SettingsPage() {
       <PageHeader
         module="settings"
         title="Configurações"
-        description="Perfil, aparência e conta."
+        description="Perfil, aparência, notificações e conta."
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
@@ -67,6 +68,8 @@ export function SettingsPage() {
             </CardBody>
           </Card>
 
+          <NotificationsSection />
+
           <AccountSection />
 
           {DEV_TOOLS_ENABLED && <DataSourceCard />}
@@ -79,6 +82,7 @@ export function SettingsPage() {
 const SECTIONS = [
   { href: '#settings-profile', label: 'Perfil', icon: UserRound },
   { href: '#settings-appearance', label: 'Aparência', icon: Palette },
+  { href: '#settings-notifications', label: 'Notificações', icon: Bell },
   { href: '#settings-account', label: 'Conta e dados', icon: KeyRound },
   { href: '#settings-danger', label: 'Excluir conta', icon: ShieldAlert },
 ];

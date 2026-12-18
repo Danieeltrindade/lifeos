@@ -27,7 +27,9 @@ export type DataDomain =
   /** Disponibilidade e preferências de planejamento. */
   | 'planning'
   /** Revisões semanais (anotações e prioridades). */
-  | 'weeklyReviews';
+  | 'weeklyReviews'
+  /** Avisos: central, preferências, aparelhos e lembretes ("Lembrar-me"). */
+  | 'notifications';
 
 const DEPENDENTS: Record<DataDomain, DataDomain[]> = {
   // Tarefas concluídas alimentam metas e o progresso de projetos.
@@ -49,6 +51,7 @@ const DEPENDENTS: Record<DataDomain, DataDomain[]> = {
   recommendations: ['dashboard'],
   planning: [],
   weeklyReviews: [],
+  notifications: [],
 };
 
 export function affectedDomains(changed: readonly DataDomain[]): DataDomain[] {

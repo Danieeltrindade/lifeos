@@ -1,5 +1,5 @@
 import { FlaskConical } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { ErrorState, Skeleton } from '@/components/ui/States';
@@ -22,11 +22,10 @@ import {
   ReviewsSection,
   TasksSection,
 } from './components/ListSections';
-import {
-  ActiveSessionBanner,
-  HabitsTodaySection,
-  ProjectsSection,
-} from './components/MoreSections';
+import { HabitsTodaySection, ProjectsSection } from './components/MoreSections';
+import { CustomizeDashboard } from './components/CustomizeDashboard';
+import { NowCard, type ActiveFocus } from './components/NowCard';
+import { readHiddenSections, writeHiddenSections } from './logic/sections';
 import { Onboarding } from './components/Onboarding';
 import { QuickActions } from './components/QuickActions';
 import { StudySection } from './components/StudySection';
@@ -53,6 +52,12 @@ export function DashboardPage() {
     profile.status === 'ready' ? profile.profile.displayName.trim().split(/\s+/)[0] : '';
   const greeting = greetingFor(now, timezone);
   const ready = state.status === 'ready' || state.status === 'empty';
+  const [hidden, setHidden] = useState(readHiddenSections);
+  const focus = useActiveFocus();
+  const updateHidden = (next: Set<string>) => {
+    setHidden(next);
+    writeHiddenSections(next);
+  };
 
   return (
     <div className="animate-fade-up">
@@ -80,7 +85,6 @@ export function DashboardPage() {
         <QuickActions />
       </DashboardHero>
 
-      <ActiveSession />
       <RecommendationRefresh />
 
       <div aria-live="polite" aria-busy={state.status === 'loading'}>
@@ -93,13 +97,19 @@ export function DashboardPage() {
           />
         )}
         {(state.status === 'ready' || state.status === 'empty') && (
-          <DashboardGrid
-            data={state.data}
-            plan={plan}
-            insights={insights}
-            now={now}
-            empty={state.status === 'empty'}
-          />
+          <>
+            <DashboardGrid
+              data={state.data}
+              plan={plan}
+              insights={insights}
+              now={now}
+              empty={state.status === 'empty'}
+              hidden={hidden}
+              focus={focus}
+              calendarToday={today}
+            />
+            <CustomizeDashboard hidden={hidden} onChange={updateHidden} />
+          </>
         )}
       </div>
     </div>
@@ -149,18 +159,17 @@ function RecommendationRefresh() {
   );
 }
 
-function ActiveSession() {
+/** Sessão de foco em andamento (relógio ao vivo), para o cartão "Agora". */
+function useActiveFocus(): ActiveFocus | null {
   const { mode } = useDataSource();
   const active = useActiveSessionQuery();
   const now = useNow(1000);
   if (mode !== 'supabase' || !active.data) return null;
   const { session, pauses } = active.data;
-  return (
-    <ActiveSessionBanner
-      label={isPaused(pauses) ? 'Sessão de foco pausada' : 'Sessão de foco em andamento'}
-      clock={formatClock(netSeconds(session.started_at, pauses, null, now.getTime()))}
-    />
-  );
+  return {
+    label: isPaused(pauses) ? 'Sessão de foco pausada' : 'Sessão de foco em andamento',
+    clock: formatClock(netSeconds(session.started_at, pauses, null, now.getTime())),
+  };
 }
 
 /**
@@ -173,39 +182,54 @@ function DashboardGrid({
   insights,
   now,
   empty,
+  hidden,
+  focus,
+  calendarToday,
 }: {
   data: DashboardSummary;
   plan: TodayPlan;
   insights: DashboardInsights;
   now: Date;
   empty: boolean;
+  /** Blocos escondidos em "Personalizar dashboard". */
+  hidden: ReadonlySet<string>;
+  focus: ActiveFocus | null;
+  /** Hoje no fuso do perfil: a mesma data usada para montar os hábitos de hoje. */
+  calendarToday: string;
 }) {
+  const { mode } = useDataSource();
+  const canAct = mode === 'supabase';
+  const show = (id: string) => !hidden.has(id);
   const hasStudy = data.studies.actualMinutesLast7Days > 0 || plan.plannedStudyMinutes > 0;
   // Coluna principal: o que fazer HOJE. Coluna lateral: acompanhamento. Rodapé: histórico.
   const today = [
-    (plan.agenda.length > 0 || data.setup.events > 0) && (
+    show('agenda') && (plan.agenda.length > 0 || data.setup.events > 0) && (
       <AgendaSection key="agenda" items={plan.agenda} now={now} timeZone={data.timezone} />
     ),
-    data.priorityTasks.length > 0 && (
-      <TasksSection key="tasks" tasks={data.priorityTasks} today={data.localDate} />
+    show('tasks') && data.priorityTasks.length > 0 && (
+      <TasksSection key="tasks" tasks={data.priorityTasks} today={data.localDate} canAct={canAct} />
     ),
-    plan.habits.length > 0 && <HabitsTodaySection key="habits" habits={plan.habits} />,
-    data.activeProjects.length > 0 && (
+    show('habits') && plan.habits.length > 0 && (
+      <HabitsTodaySection key="habits" habits={plan.habits} today={calendarToday} canAct={canAct} />
+    ),
+    show('projects') && data.activeProjects.length > 0 && (
       <ProjectsSection key="projects" projects={data.activeProjects} />
     ),
   ].filter(Boolean);
   const progress = [
-    hasStudy && (
+    show('week') && hasStudy && (
       <WeeklyProgress key="week" week={insights.week} weeklyTarget={insights.weeklyTarget} />
     ),
-    hasStudy && (
+    show('studies') && hasStudy && (
       <StudySection
         key="studies"
         studies={data.studies}
         plannedMinutesToday={plan.plannedStudyMinutes}
+        weekSubjects={insights.weekSubjects}
+        weekMinutes={insights.week}
       />
     ),
-    data.reviews.length > 0 && (
+    show('reviews') && data.reviews.length > 0 && (
       <ReviewsSection
         key="reviews"
         reviews={data.reviews}
@@ -213,24 +237,37 @@ function DashboardGrid({
         counts={data.reviewCounts}
       />
     ),
-    data.goals.length > 0 && <GoalsSection key="goals" goals={data.goals} />,
+    show('goals') && data.goals.length > 0 && (
+      <GoalsSection key="goals" goals={data.goals} today={data.localDate} />
+    ),
   ].filter(Boolean);
   const history = [
-    data.recentActivities.length > 0 && (
+    show('activities') && data.recentActivities.length > 0 && (
       <ActivitiesSection
         key="activities"
         activities={data.recentActivities}
         timeZone={data.timezone}
       />
     ),
-    data.recommendations.length > 0 && (
+    show('recs') && data.recommendations.length > 0 && (
       <RecommendationsSection key="recs" items={data.recommendations} />
     ),
   ].filter(Boolean);
 
   return (
     <>
-      {!empty && (
+      {!empty && show('now') && (
+        <NowCard
+          agenda={plan.agenda}
+          tasks={data.priorityTasks}
+          now={now}
+          today={data.localDate}
+          timeZone={data.timezone}
+          focus={focus}
+          canAct={canAct}
+        />
+      )}
+      {!empty && show('kpis') && (
         <KpiStrip
           insights={insights}
           plan={plan}

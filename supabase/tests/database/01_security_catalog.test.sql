@@ -84,6 +84,7 @@ select tables_are(
     'note_categories', 'notes',
     'calendar_events', 'calendar_event_exceptions',
     'recommendations', 'reminders',
+    'push_subscriptions', 'notification_preferences', 'notifications',
     'availability_windows', 'planning_preferences', 'weekly_reviews', 'weekly_review_priorities'
   ],
   'O schema public contém exatamente as tabelas previstas'
