@@ -10,6 +10,8 @@ import { addDays, formatDateOnly, formatDuration, formatTime, localDateIn } from
 import type { Category, Subject, Task } from '@/services/data/queries';
 import type { Tables } from '@/services/supabase/database.types';
 import type { Habit } from '@/modules/habits/data/habit-api';
+import { RemindMe } from '@/modules/notifications/components/RemindMe';
+import { useNow } from '@/hooks/useNow';
 import { describeRule, parseRule } from '../logic/recurrence';
 import {
   actualSecondsInBlock,
@@ -53,6 +55,7 @@ export function EventDetail({
   onClose: () => void;
 }) {
   const { remove, exception } = useEventMutations();
+  const now = useNow(60_000);
   const splitSeries = useSplitSeries();
   const [confirm, setConfirm] = useState<null | 'series' | 'occurrence' | 'following'>(null);
   const occ = item.occurrence;
@@ -183,6 +186,13 @@ export function EventDetail({
         <Notice tone="info">
           O bloco reserva tempo; ele não conclui a tarefa. Conclua-a na tela de tarefas.
         </Notice>
+      )}
+      {!occ.allDay && Date.parse(occ.end) > now.getTime() && (
+        <RemindMe
+          target={{ kind: 'event', id: event.id }}
+          title={occ.title ?? event.title}
+          timezone={timezone}
+        />
       )}
       <div className="flex flex-wrap gap-2">
         {!occ.unsupportedRule && rule && onEditOccurrence && (

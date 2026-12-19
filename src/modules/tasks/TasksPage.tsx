@@ -43,6 +43,8 @@ export function TasksPage() {
   const [filters, setFilters] = useState<TaskFilters>(DEFAULT_FILTERS);
   const [dialog, setDialog] = useState<TaskDialogState>(() => {
     const id = params.get('tarefa');
+    // "?nova=1" (atalho "Nova tarefa" do dashboard e da busca) abre o formulário direto.
+    if (params.get('nova') === '1') return { mode: 'create' };
     return id ? { mode: 'view', taskId: id } : { mode: 'closed' };
   });
 

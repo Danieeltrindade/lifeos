@@ -4,6 +4,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState } from '@/components/ui/States';
 import { formatDuration } from '@/lib/date';
 import type { StudySummary } from '@/types/domain';
+import type { DashboardInsights } from '../useDashboardInsights';
 import { SectionLink } from './SectionLink';
 
 /**
@@ -13,12 +14,27 @@ import { SectionLink } from './SectionLink';
 export function StudySection({
   studies,
   plannedMinutesToday,
+  weekSubjects,
+  weekMinutes,
 }: {
   studies: StudySummary;
   plannedMinutesToday: number;
+  /** Por matéria NESTA semana; sem ele (demonstração, erro), cai nos últimos 7 dias. */
+  weekSubjects?: DashboardInsights['weekSubjects'];
+  weekMinutes?: DashboardInsights['week'];
 }) {
   const hasData = plannedMinutesToday > 0 || studies.actualMinutesLast7Days > 0;
-  const maxSubject = Math.max(1, ...studies.topSubjectsLast7Days.map((s) => s.actualMinutes));
+  // Um só recorte em todo o painel: a semana atual (a mesma do "Progresso da semana").
+  const useWeek = weekSubjects?.status === 'ready' && weekMinutes?.status === 'ready';
+  const rows = useWeek
+    ? weekSubjects.value.map((s) => ({ id: s.subjectId, name: s.name, minutes: s.minutes }))
+    : studies.topSubjectsLast7Days.map((s) => ({
+        id: s.subjectId,
+        name: s.subjectName,
+        minutes: s.actualMinutes,
+      }));
+  const total = useWeek ? weekMinutes.value.totalMinutes : studies.actualMinutesLast7Days;
+  const maxSubject = Math.max(1, ...rows.map((s) => s.minutes));
 
   return (
     <Card aria-labelledby="dash-studies">
@@ -67,20 +83,17 @@ export function StudySection({
 
             <div>
               <div className="mb-2 flex items-baseline justify-between gap-3">
-                <p className="text-body-sm text-fg-muted">Últimos 7 dias</p>
-                <p className="tabular text-body-sm font-medium">
-                  {formatDuration(studies.actualMinutesLast7Days)}
+                <p className="text-body-sm text-fg-muted">
+                  {useWeek ? 'Nesta semana' : 'Últimos 7 dias'}
                 </p>
+                <p className="tabular text-body-sm font-medium">{formatDuration(total)}</p>
               </div>
               <ul className="flex flex-col gap-2.5">
-                {studies.topSubjectsLast7Days.map((s) => (
-                  <li
-                    key={s.subjectId}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1"
-                  >
-                    <span className="truncate text-body-sm">{s.subjectName}</span>
+                {rows.map((s) => (
+                  <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1">
+                    <span className="truncate text-body-sm">{s.name}</span>
                     <span className="tabular text-caption text-fg-subtle">
-                      {formatDuration(s.actualMinutes)}
+                      {formatDuration(s.minutes)}
                     </span>
                     <span
                       aria-hidden="true"
@@ -88,7 +101,7 @@ export function StudySection({
                     >
                       <span
                         className="block h-full rounded-full bg-primary/70"
-                        style={{ width: `${(s.actualMinutes / maxSubject) * 100}%` }}
+                        style={{ width: `${(s.minutes / maxSubject) * 100}%` }}
                       />
                     </span>
                   </li>

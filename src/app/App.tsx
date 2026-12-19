@@ -8,6 +8,12 @@ import { SetupRequiredPage } from './SetupRequiredPage';
 
 const configResult = readSupabaseConfig(import.meta.env);
 
+/** "/" → undefined; "/lifeos/" → "/lifeos" (site publicado numa subpasta). */
+function routerBasename(): string | undefined {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  return base === '' ? undefined : base;
+}
+
 export function App() {
   if (!configResult.ok) return <SetupRequiredPage problems={configResult.problems} />;
   return <ConfiguredApp config={configResult.config} />;
@@ -15,7 +21,10 @@ export function App() {
 
 function ConfiguredApp({ config }: { config: SupabaseConfig }) {
   const client = useMemo(() => createLifeosClient(config), [config]);
-  const router = useMemo(() => createBrowserRouter(routes), []);
+  const router = useMemo(() => {
+    const basename = routerBasename();
+    return createBrowserRouter(routes, basename ? { basename } : {});
+  }, []);
   return (
     <AppProviders client={client}>
       <RouterProvider router={router} />

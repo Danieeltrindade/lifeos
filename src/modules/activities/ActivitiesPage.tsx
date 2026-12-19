@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -76,9 +77,11 @@ export function ActivitiesPage() {
   const [days, setDays] = useState('30');
   const [kind, setKind] = useState<'all' | ActivityKind>('all');
   const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  // "?nova=1" (atalho "Registrar atividade") abre o formulário direto.
   const [dialog, setDialog] = useState<
     null | { mode: 'create' } | { mode: 'edit'; activity: Activity }
-  >(null);
+  >(() => (params.get('nova') === '1' ? { mode: 'create' } : null));
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 

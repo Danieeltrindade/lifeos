@@ -413,6 +413,153 @@ export type Database = {
           },
         ];
       };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: string;
+          area: string;
+          title: string;
+          body: string;
+          url: string;
+          dedupe_key: string;
+          read_at: string | null;
+          pushed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: string;
+          area: string;
+          title: string;
+          body?: string;
+          url?: string;
+          dedupe_key: string;
+          read_at?: string | null;
+          pushed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          kind?: string;
+          area?: string;
+          title?: string;
+          body?: string;
+          url?: string;
+          dedupe_key?: string;
+          read_at?: string | null;
+          pushed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          user_id: string;
+          kinds: Json;
+          morning_time: string;
+          evening_time: string;
+          quiet_start: string;
+          quiet_end: string;
+          daily_limit: number;
+          event_lead_minutes: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id?: string;
+          kinds?: Json;
+          morning_time?: string;
+          evening_time?: string;
+          quiet_start?: string;
+          quiet_end?: string;
+          daily_limit?: number;
+          event_lead_minutes?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          kinds?: Json;
+          morning_time?: string;
+          evening_time?: string;
+          quiet_start?: string;
+          quiet_end?: string;
+          daily_limit?: number;
+          event_lead_minutes?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notification_preferences_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent: string;
+          last_success_at: string | null;
+          failure_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent?: string;
+          last_success_at?: string | null;
+          failure_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+          user_agent?: string;
+          last_success_at?: string | null;
+          failure_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_subscriptions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       notes: {
         Row: {
           id: string;
@@ -2126,6 +2273,10 @@ export type Database = {
           p_session_id: string;
         };
         Returns: Database['public']['Tables']['focus_sessions']['Row'];
+      };
+      notification_snapshot: {
+        Args: { p_user: string; p_now?: string };
+        Returns: Json;
       };
       export_my_data: {
         Args: never;

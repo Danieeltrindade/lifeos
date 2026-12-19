@@ -17,8 +17,9 @@ function signedIn(session: Session, recovery: boolean): AuthState {
   return { status: 'signed_in', session, user: session.user, recovery };
 }
 
+/** Endereço do app (origem + caminho base, ex.: https://usuario.github.io/lifeos). */
 function origin(): string {
-  return window.location.origin;
+  return window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, '');
 }
 
 /**

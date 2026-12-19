@@ -14,6 +14,10 @@ export interface HabitToday {
   id: string;
   name: string;
   done: boolean;
+  /** Marcação de hoje (para desfazer); null se ainda não marcado. */
+  checkinId: string | null;
+  /** Hábito com valor (ex.: 20 páginas): marca-se na tela de hábitos, não com um toque. */
+  needsValue: boolean;
 }
 
 export interface TodayPlan {
@@ -57,8 +61,14 @@ export function useTodayPlan(
       habits:
         agenda.length > 0
           ? [
-              { id: 'demo-hb-1', name: 'Ler 20 páginas', done: false },
-              { id: 'demo-hb-2', name: 'Caminhar', done: true },
+              {
+                id: 'demo-hb-1',
+                name: 'Ler 20 páginas',
+                done: false,
+                checkinId: null,
+                needsValue: false,
+              },
+              { id: 'demo-hb-2', name: 'Caminhar', done: true, checkinId: null, needsValue: false },
             ]
           : [],
     };
@@ -101,6 +111,8 @@ export function useTodayPlan(
         id: h.id,
         name: h.name,
         done: isMet(toRule(h), c ? { localDate: today, value: c.value } : undefined),
+        checkinId: c?.id ?? null,
+        needsValue: h.target_value !== null,
       };
     });
 

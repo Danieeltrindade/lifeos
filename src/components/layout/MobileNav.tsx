@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { MODULES } from '@/app/modules';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { NotificationBell } from '@/modules/notifications/components/NotificationCenter';
 import { cn } from '@/lib/cn';
 import { AccountPanel } from './AccountPanel';
 import { Brand } from './Brand';
@@ -22,16 +23,19 @@ export function MobileTopBar({
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-sidebar/90 px-4 backdrop-blur-md lg:hidden">
       <Brand />
-      <button
-        type="button"
-        onClick={onOpenMenu}
-        aria-expanded={menuOpen}
-        aria-controls={DRAWER_ID}
-        className="grid size-11 place-items-center rounded-md text-fg-muted hover:bg-surface-muted hover:text-fg"
-      >
-        <Menu aria-hidden="true" className="size-5" />
-        <span className="sr-only">Abrir menu</span>
-      </button>
+      <div className="flex items-center gap-1">
+        <NotificationBell />
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          aria-expanded={menuOpen}
+          aria-controls={DRAWER_ID}
+          className="grid size-11 place-items-center rounded-md text-fg-muted hover:bg-surface-muted hover:text-fg"
+        >
+          <Menu aria-hidden="true" className="size-5" />
+          <span className="sr-only">Abrir menu</span>
+        </button>
+      </div>
     </header>
   );
 }

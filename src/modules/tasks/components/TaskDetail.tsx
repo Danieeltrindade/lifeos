@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/Notice';
 import { formatDateOnly, localDateIn, type ISODate } from '@/lib/date';
 import { pluralize } from '@/lib/text';
 import { useGoalsQuery, type Category, type Project, type Task } from '@/services/data/queries';
+import { RemindMe } from '@/modules/notifications/components/RemindMe';
 import { TaskTimeSection } from './TaskTimeSection';
 import type { Tables } from '@/services/supabase/database.types';
 import {
@@ -232,6 +233,10 @@ export function TaskDetail({
       </dl>
 
       <TaskTimeSection task={task} timezone={timezone} today={today} />
+
+      {(task.status === 'todo' || task.status === 'in_progress') && (
+        <RemindMe target={{ kind: 'task', id: task.id }} title={task.title} timezone={timezone} />
+      )}
 
       {task.parent_task_id === null && (
         <SubtasksSection

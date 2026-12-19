@@ -28,6 +28,13 @@ export interface DashboardInsights {
   week: Loadable<{ days: WeekDay[]; totalMinutes: number }>;
   /** Estudo da semana nas matérias com carga semanal definida (mesma conta da tela Estudos). */
   weeklyTarget: Loadable<{ doneMinutes: number; targetMinutes: number } | null>;
+  /** Tempo por matéria NESTA semana (mesma janela do total da semana). */
+  weekSubjects: Loadable<{ subjectId: string; name: string; minutes: number }[]>;
+  /**
+   * Mesmo trecho da semana passada (segunda até o mesmo dia da semana), para comparar sem
+   * punir a semana em andamento: estudo e tarefas concluídas.
+   */
+  previous: Loadable<{ studyMinutes: number; completed: number }>;
 }
 
 function loadable<T>(
@@ -53,6 +60,13 @@ export function useDashboardInsights(today: ISODate, weekStartsOn: number): Dash
   const range = real ? { from: weekStart, to: addDays(weekStart, 7) } : null;
   const studyStats = useStats('stats_study', range);
   const taskStats = useStats('stats_tasks', range);
+  // Semana passada até o mesmo dia da semana de hoje (inclusive).
+  const elapsed = Math.round((Date.parse(today) - Date.parse(weekStart)) / 86_400_000) + 1;
+  const prevRange = real
+    ? { from: addDays(weekStart, -7), to: addDays(weekStart, -7 + elapsed) }
+    : null;
+  const prevStudy = useStats('stats_study', prevRange);
+  const prevTasks = useStats('stats_tasks', prevRange);
   const goalsQuery = useGoalsQuery();
   const progressQuery = useGoalProgressQuery();
   const subjectsQuery = useSubjectsQuery();
@@ -124,5 +138,29 @@ export function useDashboardInsights(today: ISODate, weekStartsOn: number): Dash
     };
   });
 
-  return { tasks, goals, week, weeklyTarget };
+  const weekSubjects = loadable(real, targetStatus, () => {
+    const names = new Map((subjectsQuery.data ?? []).map((x) => [x.id, x.name]));
+    return (timeQuery.data ?? [])
+      .filter((x) => x.seconds > 0)
+      .map((x) => ({
+        subjectId: x.subject_id,
+        name: names.get(x.subject_id) ?? 'Matéria',
+        minutes: Math.round(x.seconds / 60),
+      }))
+      .sort((a, b) => b.minutes - a.minutes)
+      .slice(0, 5);
+  });
+
+  const prevStatus =
+    prevStudy.status === 'error' || prevTasks.status === 'error'
+      ? 'error'
+      : prevStudy.status === 'pending' || prevTasks.status === 'pending'
+        ? 'pending'
+        : 'success';
+  const previous = loadable(real, prevStatus, () => ({
+    studyMinutes: Math.round((prevStudy.data?.totals.seconds ?? 0) / 60),
+    completed: prevTasks.data?.completed ?? 0,
+  }));
+
+  return { tasks, goals, week, weeklyTarget, weekSubjects, previous };
 }

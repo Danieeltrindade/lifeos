@@ -159,8 +159,18 @@ insert into public.weekly_review_priorities (id, review_id, title, task_id)
 update public.tasks set goal_id = 'a0000000-0000-4000-8000-000000000015'
  where id = 'a0000000-0000-4000-8000-000000000003';
 
+-- Notificações: aparelho e preferências pelo dono; avisos pela função de envio.
+insert into public.push_subscriptions (id, endpoint, p256dh, auth)
+  values ('a0000000-0000-4000-8000-000000000050', 'https://web.push.apple.com/a',
+          'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+          'tBHItJI5svbpez7KI4CCXg');
+insert into public.notification_preferences (daily_limit) values (5);
+
 -- Recomendações são geradas pelo sistema, não pelo navegador.
 select tests.clear_authentication();
+insert into public.notifications (id, user_id, kind, area, title, dedupe_key)
+  values ('a0000000-0000-4000-8000-000000000051', 'aaaaaaaa-0000-4000-8000-000000000001',
+          'test', 'system', 'Aviso de A', 'test:a');
 insert into public.recommendations (id, user_id, rule_id, title, rationale)
   values ('a0000000-0000-4000-8000-000000000021', 'aaaaaaaa-0000-4000-8000-000000000001',
           'review.due', 'Revise Integrais', 'A revisão vence amanhã.');
