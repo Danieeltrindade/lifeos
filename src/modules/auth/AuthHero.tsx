@@ -2,6 +2,7 @@ import { Bell, Check, Clock3, ShieldCheck, Workflow } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { BrandMark } from '@/components/layout/Brand';
 import { useNow } from '@/hooks/useNow';
+import { AuthClock } from './AuthClock';
 import { cn } from '@/lib/cn';
 
 /**
@@ -172,41 +173,6 @@ function HabitsCard() {
   );
 }
 
-/** Anéis de relógio ao fundo, com um ponteiro girando bem devagar. */
-function Rings() {
-  return (
-    <svg
-      viewBox="0 0 600 600"
-      aria-hidden="true"
-      className="pointer-events-none absolute -right-48 -bottom-56 size-[640px] text-[var(--auth-hero-fg)] opacity-[0.07]"
-    >
-      {[120, 190, 260].map((r) => (
-        <circle
-          key={r}
-          cx="300"
-          cy="300"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        />
-      ))}
-      <g className="auth-hand" style={{ transformOrigin: '300px 300px' }}>
-        <line
-          x1="300"
-          y1="300"
-          x2="300"
-          y2="70"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </g>
-      <circle cx="300" cy="300" r="6" fill="currentColor" />
-    </svg>
-  );
-}
-
 function ValueProp({
   icon,
   title,
@@ -237,7 +203,10 @@ export function AuthHero({ showcase }: { showcase: boolean }) {
       aria-label="Sobre o LifeOS"
       className="auth-hero relative isolate overflow-hidden px-6 pt-8 pb-14 sm:px-10 lg:flex lg:min-h-dvh lg:flex-col lg:px-14 lg:py-9"
     >
-      <Rings />
+      <AuthClock
+        now={now}
+        className="pointer-events-none absolute -z-10 -top-40 -right-44 size-[460px] opacity-50 lg:-top-[290px] lg:-right-[300px] lg:size-[860px]"
+      />
 
       <div className="auth-up">
         <HeroBrand />
