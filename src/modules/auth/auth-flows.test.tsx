@@ -55,6 +55,32 @@ describe('rotas privadas e redirecionamentos', () => {
 });
 
 describe('entrar', () => {
+  it('o botão do olho mostra e esconde a senha, sem mudar o que foi digitado', async () => {
+    const user = userEvent.setup();
+    renderApp('/entrar', { signedIn: false });
+    const password = await screen.findByLabelText('Senha');
+    await user.type(password, 'segredo-123');
+    expect(password).toHaveAttribute('type', 'password');
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('segredo-123');
+    expect(screen.getByRole('button', { name: 'Ocultar senha' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Ocultar senha' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('a apresentação ao lado não cria outro título principal', async () => {
+    renderApp('/entrar', { signedIn: false });
+    await screen.findByRole('heading', { level: 1, name: 'Entrar' });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('region', { name: 'Sobre o LifeOS' })).toBeInTheDocument();
+  });
+
   it('valida antes de chamar o servidor', async () => {
     const user = userEvent.setup();
     const { supabase } = renderApp('/entrar', { signedIn: false });

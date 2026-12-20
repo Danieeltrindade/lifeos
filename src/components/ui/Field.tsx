@@ -11,6 +11,7 @@ const controlClass =
 
 interface FieldFrameProps {
   label: string;
+  labelAside?: ReactNode;
   error?: string | undefined;
   hint?: ReactNode;
   inputId: string;
@@ -19,12 +20,31 @@ interface FieldFrameProps {
   children: ReactNode;
 }
 
-function FieldFrame({ label, error, hint, inputId, hintId, errorId, children }: FieldFrameProps) {
+function FieldFrame({
+  label,
+  labelAside,
+  error,
+  hint,
+  inputId,
+  hintId,
+  errorId,
+  children,
+}: FieldFrameProps) {
+  const labelEl = (
+    <label htmlFor={inputId} className="text-body-sm font-medium text-fg-muted">
+      {label}
+    </label>
+  );
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-body-sm font-medium text-fg-muted">
-        {label}
-      </label>
+      {labelAside ? (
+        <div className="flex items-baseline justify-between gap-3">
+          {labelEl}
+          <span className="text-body-sm">{labelAside}</span>
+        </div>
+      ) : (
+        labelEl
+      )}
       {children}
       {hint && !error && (
         <p id={hintId} className="text-caption text-fg-subtle">
@@ -50,22 +70,64 @@ export interface TextFieldProps extends Omit<ComponentPropsWithRef<'input'>, 'ch
   label: string;
   error?: string | undefined;
   hint?: ReactNode;
+  /** Ícone decorativo à esquerda, dentro do campo. */
+  leading?: ReactNode;
+  /** Controle à direita, dentro do campo (ex.: mostrar senha). */
+  trailing?: ReactNode;
+  /** Conteúdo alinhado à direita do rótulo (ex.: "Esqueci minha senha"). */
+  labelAside?: ReactNode;
 }
 
-export function TextField({ label, error, hint, id, className, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  error,
+  hint,
+  leading,
+  trailing,
+  labelAside,
+  id,
+  className,
+  ...props
+}: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
+  const input = (
+    <input
+      id={inputId}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(error, hint, hintId, errorId)}
+      className={cn(
+        controlClass,
+        error ? 'border-danger' : 'border-border-strong',
+        leading != null && 'pl-10!',
+        trailing != null && 'pr-11!',
+        className,
+      )}
+      {...props}
+    />
+  );
   return (
-    <FieldFrame {...{ label, error, hint, inputId, hintId, errorId }}>
-      <input
-        id={inputId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(error, hint, hintId, errorId)}
-        className={cn(controlClass, error ? 'border-danger' : 'border-border-strong', className)}
-        {...props}
-      />
+    <FieldFrame {...{ label, labelAside, error, hint, inputId, hintId, errorId }}>
+      {leading != null || trailing != null ? (
+        <div className="group/field relative">
+          {leading != null && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-fg-subtle transition-colors group-focus-within/field:text-primary [&_svg]:size-4"
+            >
+              {leading}
+            </span>
+          )}
+          {input}
+          {trailing != null && (
+            <span className="absolute inset-y-0 right-1 flex items-center">{trailing}</span>
+          )}
+        </div>
+      ) : (
+        input
+      )}
     </FieldFrame>
   );
 }

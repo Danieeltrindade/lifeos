@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
@@ -29,20 +29,23 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      title="Recuperar senha"
-      description="Enviaremos um link para você criar uma nova senha."
+      title="Esqueci minha senha"
+      description="Enviamos um link para você criar uma nova senha."
       footer={
-        <Link to="/entrar" className={linkClass}>
+        <Link to="/entrar" className={`${linkClass} inline-flex items-center gap-1.5`}>
+          <ArrowLeft aria-hidden="true" className="size-4" />
           Voltar para entrar
         </Link>
       }
     >
       {sent ? (
         // Mesma resposta exista ou não a conta: não revela quem está cadastrado.
-        <Notice tone="success" title="Verifique seu e-mail">
-          Se houver uma conta com este endereço, você receberá um link em instantes. Abra-o neste
-          navegador.
-        </Notice>
+        <div className="auth-pop">
+          <Notice tone="success" title="Verifique seu e-mail">
+            Se houver uma conta com este endereço, você receberá um link em instantes. Abra-o neste
+            navegador.
+          </Notice>
+        </div>
       ) : (
         <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
           {submitError && <Notice tone="danger">{submitError}</Notice>}
@@ -51,11 +54,30 @@ export function ForgotPasswordPage() {
             type="email"
             autoComplete="email"
             inputMode="email"
+            placeholder="voce@exemplo.com"
+            leading={<Mail />}
+            className="sm:h-11!"
             error={errors.email?.message}
             {...register('email')}
           />
-          <Button type="submit" disabled={isSubmitting} icon={<Send className="size-4" />}>
-            {isSubmitting ? 'Enviando…' : 'Enviar link'}
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="auth-sheen h-12! w-full disabled:bg-primary! disabled:text-primary-fg! disabled:opacity-85"
+            icon={
+              isSubmitting ? (
+                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              ) : undefined
+            }
+          >
+            {isSubmitting ? (
+              'Enviando…'
+            ) : (
+              <>
+                Enviar link
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </>
+            )}
           </Button>
         </form>
       )}
